@@ -108,6 +108,8 @@ fn server_args(url: &str) -> ldap::Server {
         bind_dn: Some(ADMIN.into()),
         password: Some(PW.into()),
         starttls: false,
+        ca_file: None,
+        follow_referrals: true,
     }
 }
 
@@ -128,8 +130,8 @@ async fn talaan_to_ldif_to_another_talaan() {
         let text = ldif::write(&report.mapped.records);
         let back = ldif::parse(&text).unwrap();
         assert_eq!(back, report.mapped.records, "LDIF keeps every byte");
-        let first = ldap::write(&server_args(&bu), &back, false).unwrap();
-        let again = ldap::write(&server_args(&bu), &back, false).unwrap();
+        let first = ldap::write(&server_args(&bu), &back, ldap::Update::default()).unwrap();
+        let again = ldap::write(&server_args(&bu), &back, ldap::Update::default()).unwrap();
         (back, report.text(), text, first, again)
     })
     .await
@@ -193,7 +195,7 @@ async fn a_referral_sends_the_tool_to_the_writer() {
         r.add(n, v.as_bytes().to_vec());
     }
     let w = tokio::task::spawn_blocking(move || {
-        ldap::write(&server_args(&r_url), &[r], false).unwrap()
+        ldap::write(&server_args(&r_url), &[r], ldap::Update::default()).unwrap()
     })
     .await
     .unwrap();

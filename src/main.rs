@@ -29,6 +29,9 @@ struct Cli {
     /// StartTLS on an ldap:// source.
     #[arg(long)]
     starttls: bool,
+    /// Trust this CA (PEM) for the source's TLS, e.g. an internal AD or FreeIPA CA.
+    #[arg(long)]
+    ca_file: Option<PathBuf>,
     /// What the source is.
     #[arg(long, value_enum, default_value = "generic")]
     source: map::Preset,
@@ -47,9 +50,23 @@ struct Cli {
     to_password_file: Option<PathBuf>,
     #[arg(long)]
     to_starttls: bool,
-    /// Replace the attributes of entries that already exist (default: skip them).
+    /// Trust this CA (PEM) for the target's TLS.
+    #[arg(long)]
+    to_ca_file: Option<PathBuf>,
+    /// Do not follow referrals from the target. By default a cluster follower's referral to its
+    /// leader is followed: never to a less protected connection, at most 3 hops.
+    #[arg(long)]
+    no_follow_referrals: bool,
+    /// Replace the attributes of entries that already exist (default: skip them). Passwords are
+    /// left alone unless --update-passwords is given.
     #[arg(long)]
     update: bool,
+    /// With --update, also replace userPassword (undoes password changes made in Talaan).
+    #[arg(long, requires = "update")]
+    update_passwords: bool,
+    /// Overwrite an existing --to LDIF file.
+    #[arg(long)]
+    force: bool,
     /// Read, map, check and report; write nothing.
     #[arg(long)]
     dry_run: bool,
@@ -80,6 +97,8 @@ fn run(cli: Cli) -> Result<bool, String> {
             bind_dn: cli.bind_dn.clone(),
             password: secret(&cli.password_file)?,
             starttls: cli.starttls,
+            ca_file: cli.ca_file.clone(),
+            follow_referrals: true,
         };
         ldap::read(&src, base)?
     } else {
@@ -113,8 +132,14 @@ fn run(cli: Cli) -> Result<bool, String> {
             bind_dn: cli.to_bind_dn,
             password: secret(&cli.to_password_file)?,
             starttls: cli.to_starttls,
+            ca_file: cli.to_ca_file,
+            follow_referrals: !cli.no_follow_referrals,
         };
-        let w = ldap::write(&dst, records, cli.update)?;
+        let update = ldap::Update {
+            existing: cli.update,
+            passwords: cli.update_passwords,
+        };
+        let w = ldap::write(&dst, records, update)?;
         eprintln!(
             "Written: {} added, {} updated, {} already there (skipped), {} failed.",
             w.added,
@@ -127,10 +152,43 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
         Ok(w.failed.is_empty())
     } else {
-        std::fs::write(&to, ldif::write(records)).map_err(|e| format!("{to}: {e}"))?;
+        write_private(&to, &ldif::write(records), cli.force)?;
+        if records.iter().any(|r| r.get("userPassword").is_some()) {
+            eprintln!(
+                "{to} contains password hashes: keep it as safe as the server, and delete it when done."
+            );
+        }
         eprintln!("Wrote {} entries to {to}.", records.len());
         Ok(true)
     }
+}
+
+/// Write a file only its owner can read (it may hold password hashes); never replace one unless
+/// asked.
+fn write_private(path: &str, text: &str, force: bool) -> Result<(), String> {
+    use std::io::Write;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true);
+    if force {
+        o.create(true).truncate(true);
+    } else {
+        o.create_new(true);
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let mut f = o.open(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => format!("{path} exists; give --force to replace it"),
+        _ => format!("{path}: {e}"),
+    })?;
+    // A replaced file keeps its old mode: tighten it.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(std::fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("{path}: {e}"))?;
+    }
+    f.write_all(text.as_bytes())
+        .map_err(|e| format!("{path}: {e}"))
 }
 
 fn main() -> ExitCode {

@@ -14,6 +14,9 @@ talaan-core = { version = "0.3.0", git = "https://github.com/talaan-dev/talaan-c
 base64 = "0.23.1"
 clap = { version = "4.5", features = ["derive"] }
 ldap3 = { version = "0.12.1", default-features = false, features = ["sync", "tls-rustls-aws-lc-rs"] }
+# The same rustls ldap3 uses, to trust a private CA (--ca-file).
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-pki-types = { version = "1.16", features = ["std"] }
 
 [dev-dependencies]
 talaan-ldap = { version = "0.3.0", git = "https://github.com/talaan-dev/talaan-ldap", tag = "v0.3.0" }
