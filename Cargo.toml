@@ -1,0 +1,22 @@
+[package]
+name = "talaan-migrate"
+description = "Move a directory into Talaan (or out of it): LDIF or LDAP, with presets for OpenLDAP, 389-DS, FreeIPA and Active Directory"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+repository = "https://github.com/talaan-dev/talaan-migrate"
+readme = "README.md"
+keywords = ["ldap", "directory", "talaan", "migration", "ldif"]
+
+[dependencies]
+talaan-core = { version = "0.3.0", git = "https://github.com/talaan-dev/talaan-core", tag = "v0.3.0" }
+base64 = "0.23.1"
+clap = { version = "4.5", features = ["derive"] }
+ldap3 = { version = "0.12.1", default-features = false, features = ["sync", "tls-rustls-aws-lc-rs"] }
+
+[dev-dependencies]
+talaan-ldap = { version = "0.3.0", git = "https://github.com/talaan-dev/talaan-ldap", tag = "v0.3.0" }
+talaan-store-redb = { version = "0.3.0", git = "https://github.com/talaan-dev/talaan-store-redb", tag = "v0.3.0" }
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net"] }
