@@ -7,6 +7,10 @@ Directory, checks them against Talaan's own schema rules, reports what will happ
 straight into Talaan over LDAP. The way out works the same way (`--from ldap://talaan … --to dump.ldif`),
 so nothing locks you in.
 
+Install: download a binary for Linux, Windows or macOS from the
+[releases](https://github.com/talaan-dev/talaan-migrate/releases) (check it against `SHA256SUMS`), or
+`cargo install talaan-migrate`.
+
 ```sh
 # 1. See what would happen. Nothing is written; exits 1 if anything would fail.
 talaan-migrate --from old.ldif --source openldap \
