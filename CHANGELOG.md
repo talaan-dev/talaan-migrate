@@ -12,5 +12,7 @@ All notable changes to this project are documented here. The format follows
   leader, retries busy, per-operation timeouts).
 - Presets for OpenLDAP, 389-DS, FreeIPA and Active Directory; suffix and container mapping that also rewrites
   DN-valued attributes; dangling members dropped and reported.
+- Depends on talaan-core 0.4.0 (with `legacy-hashes`); password fates come from core's own
+  `password::scheme()`, work-factor caps included, so the report matches a 0.4.0 server.
 - Dry-run report: classes, schema refusals (Talaan's own check), collisions, dropped attributes, password fates
   with Talaan's work-factor caps, nested-group hint; non-zero exit when something would fail.

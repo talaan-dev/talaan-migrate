@@ -116,71 +116,21 @@ pub enum Fate {
     Reset,
 }
 
-/// The scheme of a stored `userPassword` value and what happens to it.
-// shortcut: mirrors talaan-core's password::scheme() from its legacy-hashes work; switch to that
-// function once core 0.4.0 is released.
+/// What happens to a stored `userPassword` value in Talaan 0.4.0+ (built with legacy hashes,
+/// the default): Talaan's own scheme detection, work-factor caps included.
 pub fn password_scheme(v: &[u8]) -> (String, Fate) {
     let s = String::from_utf8_lossy(v);
-    let Some(tag) = s
-        .strip_prefix('{')
-        .and_then(|r| r.split_once('}'))
-        .map(|(t, _)| t.to_ascii_uppercase())
-    else {
-        return ("plain text".into(), Fate::Hashed);
-    };
-    let rest = &s[tag.len() + 2..];
-    // Talaan's work-factor caps: above them a hash never verifies (it would tie up the server).
-    let cost_ok = || -> bool {
-        match tag.as_str() {
-            "PBKDF2" | "PBKDF2-SHA1" | "PBKDF2-SHA256" | "PBKDF2-SHA512" => rest
-                .split('$')
-                .next()
-                .and_then(|r| r.parse::<u64>().ok())
-                .is_some_and(|r| (1..=2_000_000).contains(&r)),
-            "PBKDF2_SHA256" => base64::engine::general_purpose::STANDARD
-                .decode(rest.trim())
-                .ok()
-                .and_then(|b| {
-                    b.get(..4)
-                        .map(|x| u32::from_be_bytes([x[0], x[1], x[2], x[3]]))
-                })
-                .is_some_and(|r| (1..=2_000_000).contains(&r)),
-            "CRYPT" if rest.starts_with("$2") => rest
-                .get(4..6)
-                .and_then(|c| c.parse::<u32>().ok())
-                .is_some_and(|c| c <= 16),
-            "CRYPT" => rest
-                .split('$')
-                .nth(2)
-                .and_then(|p| p.strip_prefix("rounds="))
-                .is_none_or(|r| r.parse::<u64>().is_ok_and(|r| r <= 5_000_000)),
-            _ => true,
-        }
-    };
-    let fate = match tag.as_str() {
-        "ARGON2" => Fate::Kept,
-        "SSHA" | "SSHA256" | "SSHA384" | "SSHA512" | "SHA" | "SHA256" | "SHA384" | "SHA512"
-        | "PBKDF2" | "PBKDF2-SHA1" | "PBKDF2-SHA256" | "PBKDF2-SHA512" | "PBKDF2_SHA256"
-            if cost_ok() =>
-        {
-            Fate::Upgraded
-        }
-        "CRYPT"
-            if ["$6$", "$5$", "$2a", "$2b", "$2y"]
-                .iter()
-                .any(|p| rest.starts_with(p))
-                && cost_ok() =>
-        {
-            Fate::Upgraded
-        }
-        _ => Fate::Reset,
-    };
-    let name = if tag == "CRYPT" {
-        format!("CRYPT {}", rest.get(..3).unwrap_or(""))
-    } else {
-        tag
-    };
-    (format!("{{{name}}}"), fate)
+    match talaan_core::domain::password::scheme(&s) {
+        Some(sc) if !sc.legacy => (format!("{{{}}}", sc.name), Fate::Kept),
+        Some(sc) if sc.supported => (format!("{{{}}}", sc.name), Fate::Upgraded),
+        Some(sc) => (format!("{{{}}}", sc.name), Fate::Reset),
+        // An unknown {tag}: Talaan would take it as a plain-text password, so the old one is lost.
+        None if s.starts_with('{') && s.contains('}') => (
+            s[..=s.find('}').unwrap_or(0)].to_ascii_uppercase(),
+            Fate::Reset,
+        ),
+        None => ("plain text".into(), Fate::Hashed),
+    }
 }
 
 #[derive(Debug, Default)]
