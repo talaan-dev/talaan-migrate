@@ -2,6 +2,9 @@
 
 Move a directory into [Talaan](https://github.com/talaan-dev/talaan), or out of it.
 
+**Docs:** [Moving to Talaan (and away from it)](https://talaan-dev.github.io/docs/guides/migration.html): every preset, what happens to each
+password scheme, and the steps after the migration.
+
 Reads LDIF (RFC 2849) or an LDAP server, maps the entries from OpenLDAP, 389-DS, FreeIPA or Active
 Directory, checks them against Talaan's own schema rules, reports what will happen, and writes LDIF or
 straight into Talaan over LDAP. The way out works the same way (`--from ldap://talaan … --to dump.ldif`),
