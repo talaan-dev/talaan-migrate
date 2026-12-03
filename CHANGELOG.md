@@ -8,9 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - **The report warns about `pwdReset: TRUE`** (OpenLDAP ppolicy's "must change at next login"): how many entries
-  carry it, the first 20 DNs, and that Talaan 0.6.0 enforces the mark (those users can sign in, but must change
-  their password before they can do anything else, and SSSD and pam_ldap can't prompt them for it until Talaan
-  0.7.0). It's a warning: the migration still runs, with the marks kept.
+  carry it, the first 20 DNs, and that Talaan 0.6.0 enforces the mark (their password still works, but they must
+  change it before they can do anything else over LDAP; SSSD and pam_ldap can't prompt them for it until Talaan
+  0.7.0), with a link to "Check these first" in "Upgrading to 0.6.0". It's a warning: the migration still runs, with the marks kept.
 - `--clear-pwd-reset` drops `pwdReset` from every entry, and the report says how many marks it cleared.
 
 ## [0.4.0] - 2026-11-30

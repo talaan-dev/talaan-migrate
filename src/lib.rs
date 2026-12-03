@@ -303,10 +303,11 @@ impl Report {
             }
             let _ = writeln!(
                 o,
-                "  Talaan 0.6.0 enforces this mark: these users can sign in, but must change their password before they\n  \
-                 can do anything else, and SSSD and pam_ldap can't prompt them for it until Talaan 0.7.0. To migrate them\n  \
-                 without the mark, run again with --clear-pwd-reset (or delete pwdReset from those entries in the\n  \
-                 source). See \"Check these first\" in the Talaan 0.6.0 upgrade notes."
+                "  Talaan 0.6.0 enforces this mark: their password still works, but they must change it before they can do\n  \
+                 anything else over LDAP. SSSD and pam_ldap can't prompt them for it until Talaan 0.7.0. To migrate\n  \
+                 them without the mark, run again with --clear-pwd-reset (or delete pwdReset from those entries in\n  \
+                 the source). See \"Check these first\" in \"Upgrading to 0.6.0\":\n  \
+                 https://talaan-dev.github.io/docs/install/upgrading-to-0.6.0.html"
             );
         }
         if self.pwd_reset_cleared > 0 {
