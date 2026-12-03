@@ -70,6 +70,10 @@ struct Cli {
     /// Read, map, check and report; write nothing.
     #[arg(long)]
     dry_run: bool,
+    /// Drop `pwdReset` (OpenLDAP ppolicy's "must change at next login") from every entry:
+    /// Talaan 0.6.0 enforces it, so marked users must change their password first.
+    #[arg(long)]
+    clear_pwd_reset: bool,
 }
 
 fn is_url(s: &str) -> bool {
@@ -115,8 +119,14 @@ fn run(cli: Cli) -> Result<bool, String> {
         containers: pair(&cli.map_container),
     };
     let read = records.len();
-    let mapped = map::map(records, cli.source, &mapping);
-    let report = Report::new(read, mapped, cli.source == map::Preset::Ad);
+    let mut mapped = map::map(records, cli.source, &mapping);
+    let cleared = if cli.clear_pwd_reset {
+        talaan_migrate::clear_pwd_reset(&mut mapped)
+    } else {
+        0
+    };
+    let mut report = Report::new(read, mapped, cli.source == map::Preset::Ad);
+    report.pwd_reset_cleared = cleared;
     eprint!("{}", report.text());
     if cli.dry_run {
         return Ok(!report.blocking());

@@ -1,7 +1,7 @@
 [package]
 name = "talaan-migrate"
 description = "Move a directory into Talaan (or out of it): LDIF or LDAP, with presets for OpenLDAP, 389-DS, FreeIPA and Active Directory"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0"

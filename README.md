@@ -30,6 +30,11 @@ talaan-migrate --from ldap://talaan:389 --base dc=example,dc=org \
   --bind-dn cn=admin,dc=example,dc=org --password-file talaan.pw --to dump.ldif
 ```
 
+**Must change at next login.** Entries marked `pwdReset: TRUE` (OpenLDAP ppolicy) keep the mark, and Talaan 0.6.0
+enforces it: their password still works, but they must change it before they can do anything else over LDAP
+(SSSD logins still let them in without asking; nss-pam-ldapd (nslcd) logins fail until they change it). The report lists them;
+`--clear-pwd-reset` drops the mark from every entry instead.
+
 ## Sources (`--source`)
 
 | Preset | What it does |

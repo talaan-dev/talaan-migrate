@@ -142,6 +142,29 @@ pub struct Report {
     pub users_without_password: usize,
     pub mapped: map::Mapped,
     pub ad: bool,
+    /// Entries marked `pwdReset: TRUE` (OpenLDAP ppolicy's "must change at next login"), which
+    /// Talaan 0.6.0 enforces.
+    pub pwd_reset: Vec<String>,
+    /// Marks removed by --clear-pwd-reset.
+    pub pwd_reset_cleared: usize,
+}
+
+/// `pwdReset: TRUE` (any case): the account must change its password at the next login.
+pub fn pwd_reset_marked(rec: &Record) -> bool {
+    rec.get("pwdReset")
+        .is_some_and(|vs| vs.iter().any(|v| v.eq_ignore_ascii_case(b"TRUE")))
+}
+
+/// --clear-pwd-reset: drop `pwdReset` from every entry; returns how many were marked TRUE.
+pub fn clear_pwd_reset(m: &mut map::Mapped) -> usize {
+    let mut n = 0;
+    for rec in &mut m.records {
+        if pwd_reset_marked(rec) {
+            n += 1;
+        }
+        rec.set("pwdReset", vec![]);
+    }
+    n
 }
 
 impl Report {
@@ -171,6 +194,9 @@ impl Report {
             let person = rec.has_class("inetOrgPerson")
                 || rec.has_class("posixAccount")
                 || rec.has_class("person");
+            if pwd_reset_marked(rec) {
+                r.pwd_reset.push(rec.dn.clone());
+            }
             match rec.get("userPassword") {
                 Some(vs) => {
                     for v in vs {
@@ -263,6 +289,34 @@ impl Report {
                 self.users_without_password
             );
         }
+        if !self.pwd_reset.is_empty() {
+            let _ = writeln!(
+                o,
+                "Must change password at next login (pwdReset: TRUE) on {} entries:",
+                self.pwd_reset.len()
+            );
+            for d in self.pwd_reset.iter().take(20) {
+                let _ = writeln!(o, "  {d}");
+            }
+            if self.pwd_reset.len() > 20 {
+                let _ = writeln!(o, "  ... and {} more", self.pwd_reset.len() - 20);
+            }
+            let _ = writeln!(
+                o,
+                "  Talaan 0.6.0 enforces this mark: their password still works, but they must change it before they can do\n  \
+                 anything else over LDAP. SSSD logins still let them in without asking; nss-pam-ldapd (nslcd) logins\n  \
+                 fail until they change it. To migrate them without the mark, run again with --clear-pwd-reset (or\n  \
+                 delete pwdReset from those entries in the source). See \"Check these first\" in \"Upgrading to\n  \
+                 0.6.0\": https://talaan-dev.github.io/docs/install/upgrading-to-0.6.0.html"
+            );
+        }
+        if self.pwd_reset_cleared > 0 {
+            let _ = writeln!(
+                o,
+                "pwdReset: TRUE cleared on {} entries (--clear-pwd-reset): those users sign in as before.",
+                self.pwd_reset_cleared
+            );
+        }
         if m.nested_groups {
             let _ = writeln!(
                 o,
@@ -338,5 +392,50 @@ mod tests {
         assert!(check(&r).is_ok());
         r.set("uidNumber", vec![b"ten".to_vec()]);
         assert!(check(&r).is_err(), "syntax check");
+    }
+
+    #[test]
+    fn pwd_reset_marks_are_reported_and_can_be_cleared() {
+        let rec = |dn: &str, v: Option<&str>| {
+            let mut r = Record::new(dn);
+            r.add("objectClass", b"inetOrgPerson".to_vec());
+            // A valid person (cn, sn), so nothing else makes the report blocking.
+            r.add("cn", b"A Person".to_vec());
+            r.add("sn", b"Person".to_vec());
+            if let Some(v) = v {
+                r.add("pwdReset", v.as_bytes().to_vec());
+            }
+            r
+        };
+        let records = vec![
+            rec("uid=a,dc=x", Some("TRUE")),
+            rec("uid=b,dc=x", Some("true")),
+            rec("uid=c,dc=x", Some("FALSE")),
+            rec("uid=d,dc=x", None),
+        ];
+        let mapped = || map::Mapped {
+            records: records.clone(),
+            ..Default::default()
+        };
+        let r = Report::new(4, mapped(), false);
+        assert_eq!(r.pwd_reset, ["uid=a,dc=x", "uid=b,dc=x"]);
+        let t = r.text();
+        assert!(t.contains("(pwdReset: TRUE) on 2 entries"), "{t}");
+        assert!(
+            t.contains("--clear-pwd-reset") && t.contains("Check these first"),
+            "{t}"
+        );
+        assert!(!r.blocking(), "a warning, not a refusal");
+        // --clear-pwd-reset: the marks go (FALSE too, which means nothing), and the report says so.
+        let mut m = mapped();
+        assert_eq!(clear_pwd_reset(&mut m), 2);
+        assert!(m.records.iter().all(|r| r.get("pwdReset").is_none()));
+        let mut r = Report::new(4, m, false);
+        r.pwd_reset_cleared = 2;
+        let t = r.text();
+        assert!(
+            !t.contains("Must change password") && t.contains("cleared on 2 entries"),
+            "{t}"
+        );
     }
 }

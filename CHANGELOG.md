@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-03
+
+### Added
+- **The report warns about `pwdReset: TRUE`** (OpenLDAP ppolicy's "must change at next login"): how many entries
+  carry it, the first 20 DNs, and that Talaan 0.6.0 enforces the mark (their password still works, but they must
+  change it before they can do anything else over LDAP; SSSD logins still let them in without asking, nss-pam-ldapd (nslcd) logins
+  fail until they change it), with a link to "Check these first" in "Upgrading to 0.6.0". It's a warning: the migration still runs, with the marks kept.
+- `--clear-pwd-reset` drops `pwdReset` from every entry, and the report says how many marks it cleared.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added
