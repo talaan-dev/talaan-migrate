@@ -304,10 +304,10 @@ impl Report {
             let _ = writeln!(
                 o,
                 "  Talaan 0.6.0 enforces this mark: their password still works, but they must change it before they can do\n  \
-                 anything else over LDAP. SSSD logins still let them in without asking; nslcd logins fail until they\n  \
-                 change it. To migrate them without the mark, run again with --clear-pwd-reset (or delete pwdReset\n  \
-                 from those entries in the source). See \"Check these first\" in \"Upgrading to 0.6.0\":\n  \
-                 https://talaan-dev.github.io/docs/install/upgrading-to-0.6.0.html"
+                 anything else over LDAP. SSSD logins still let them in without asking; nss-pam-ldapd (nslcd) logins\n  \
+                 fail until they change it. To migrate them without the mark, run again with --clear-pwd-reset (or\n  \
+                 delete pwdReset from those entries in the source). See \"Check these first\" in \"Upgrading to\n  \
+                 0.6.0\": https://talaan-dev.github.io/docs/install/upgrading-to-0.6.0.html"
             );
         }
         if self.pwd_reset_cleared > 0 {
