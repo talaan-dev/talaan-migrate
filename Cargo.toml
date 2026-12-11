@@ -12,7 +12,7 @@ readme = "README.md"
 keywords = ["ldap", "directory", "talaan", "migration", "ldif"]
 
 [dependencies]
-talaan-core = { version = "0.4.0", git = "https://github.com/talaan-dev/talaan-core", tag = "v0.4.0", features = ["legacy-hashes"] }
+talaan-core = { version = "0.4.24", features = ["legacy-hashes"] }
 base64 = "0.23.1"
 clap = { version = "4.5", features = ["derive"] }
 ldap3 = { version = "0.12.1", default-features = false, features = ["sync", "tls-rustls-aws-lc-rs"] }
@@ -21,7 +21,7 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 rustls-pki-types = { version = "1.16", features = ["std"] }
 
 [dev-dependencies]
-talaan-ldap = { version = "0.4.0", git = "https://github.com/talaan-dev/talaan-ldap", tag = "v0.4.0" }
-talaan-store-redb = { version = "0.4.0", git = "https://github.com/talaan-dev/talaan-store-redb", tag = "v0.4.0" }
+talaan-ldap = "0.6.0"
+talaan-store-redb = "0.4.5"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net"] }

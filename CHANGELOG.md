@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - crates.io metadata: homepage and categories.
+- Dependencies on talaan-core, talaan-ldap and talaan-store-redb now come from crates.io (talaan-core 0.4.24,
+  talaan-ldap 0.6.0, talaan-store-redb 0.4.5) instead of the v0.4.0 git tags.
 
 ## [0.4.1] - 2026-12-03
 
