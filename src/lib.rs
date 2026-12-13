@@ -121,7 +121,12 @@ pub enum Fate {
 pub fn password_scheme(v: &[u8]) -> (String, Fate) {
     let s = String::from_utf8_lossy(v);
     match talaan_core::domain::password::scheme(&s) {
-        Some(sc) if !sc.legacy => (format!("{{{}}}", sc.name), Fate::Kept),
+        // Talaan's own scheme; an {ARGON2} hash over Talaan's cost ceiling is refused on import
+        // and never verifies, so it needs a new password.
+        Some(sc) if !sc.legacy && talaan_core::domain::password::within_cost_limits(&s) => {
+            (format!("{{{}}}", sc.name), Fate::Kept)
+        }
+        Some(sc) if !sc.legacy => (format!("{{{}}}", sc.name), Fate::Reset),
         Some(sc) if sc.supported => (format!("{{{}}}", sc.name), Fate::Upgraded),
         Some(sc) => (format!("{{{}}}", sc.name), Fate::Reset),
         // An unknown {tag}: Talaan would take it as a plain-text password, so the old one is lost.
@@ -349,7 +354,7 @@ mod tests {
         assert_eq!(password_scheme(b"{crypt}$6$s$h").1, Fate::Upgraded);
         assert_eq!(password_scheme(b"{CRYPT}$1$md5").1, Fate::Reset);
         assert_eq!(password_scheme(b"{MD5}x").1, Fate::Reset);
-        assert_eq!(password_scheme(b"{ARGON2}$argon2id$x").1, Fate::Kept);
+        assert_eq!(password_scheme(b"{ARGON2}$argon2id$x").1, Fate::Reset);
         assert_eq!(password_scheme(b"secret").1, Fate::Hashed);
         // Over Talaan's work-factor caps: never verifies, so a new password is needed.
         assert_eq!(
@@ -437,5 +442,21 @@ mod tests {
             !t.contains("Must change password") && t.contains("cleared on 2 entries"),
             "{t}"
         );
+    }
+}
+
+#[cfg(test)]
+mod argon2_ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn argon2_over_the_ceiling_is_reset() {
+        // The default cost (talaan-core's floor) is what a build without configure_argon2 makes.
+        let ok = talaan_core::domain::password::hash("secret");
+        assert!(ok.contains("m=19456,t=2,p=1"), "{ok}");
+        assert_eq!(password_scheme(ok.as_bytes()).1, Fate::Kept);
+        // 2 GiB of memory per check: past MAX (1 GiB), so Talaan refuses the import.
+        let big = ok.replacen("m=19456", "m=2097152", 1);
+        assert_eq!(password_scheme(big.as_bytes()).1, Fate::Reset);
     }
 }
