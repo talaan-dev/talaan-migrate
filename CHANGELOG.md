@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - Dependencies on talaan-core, talaan-ldap and talaan-store-redb now come from crates.io (talaan-core 0.4.24,
   talaan-ldap 0.6.0, talaan-store-redb 0.4.5) instead of the v0.4.0 git tags.
 
+### Fixed
+- The password report lists an `{ARGON2}` hash whose cost is above Talaan's ceiling (1 GiB of memory per check) as needing a new password: Talaan refuses such a hash on import. It was listed as kept.
+
 ## [0.4.1] - 2026-12-03
 
 ### Added
